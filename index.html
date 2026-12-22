@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Damian Filipkowski</title>
+<meta name="description" content="Interactive résumé of Damian Filipkowski, Senior Python Developer and Tech Lead in Gdańsk. Scroll to sail through the career.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M15 3v17H4z' fill='%23ff5a4e'/><path d='M17 7v13h9z' fill='%230f3b57'/><path d='M3 22h26l-5 7H8z' fill='%230f3b57'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Lilita+One&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="world" aria-hidden="true"></canvas>
+  <main id="cards" aria-label="Career voyage"></main>
+</div>
+<header>
+  <nav id="chapters" aria-label="Chapters"></nav>
+  <div class="actions">
+    <button id="open-text" type="button" aria-label="Text version">Text<span class="long"> version</span></button>
+    <a class="btn" href="CV_Damian_Filipkowski_ver2026.pdf" download="CV_Damian_Filipkowski.pdf" aria-label="Download CV as PDF"><span class="long">Download </span>CV <svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M7 1v9M3 6.5 7 10.5l4-4M1 15h12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+  </div>
+</header>
+<p id="hint">Scroll, swipe or hold <kbd>→</kbd> to set sail</p>
+<section id="text" role="dialog" aria-modal="true" aria-label="Text version of the résumé" hidden></section>
+<noscript><p class="nojs">Damian Filipkowski, Senior Python Developer / Tech Lead, Gdańsk. This interactive résumé needs JavaScript. Write to damianfilipkowski@gmail.com or see linkedin.com/in/damian-filipkowski.</p></noscript>
+<script src="resume-data.js"></script>
+<script src="world.js"></script>
+</body>
+</html>
