@@ -73,7 +73,7 @@ const track = (keys, x) => { // smooth interpolation through [x, v1, v2...]
 };
 // hero feet y, camera y
 const PATH = [[0, 700, 0], [3200, 700, 0], [3420, 860, 90], [4000, 1210, 800], [7550, 1130, 800], [LAND, 740, 0],
-  [13350, 740, 0], [14000, 130, -560], [14700, 130, -560], [15400, 700, 0], [16850, 700, 0], [17200, 740, 0], [END, 740, 0]];
+  [13480, 740, 0], [14000, 130, -560], [14700, 130, -560], [15400, 700, 0], [16850, 700, 0], [17200, 740, 0], [END, 740, 0]];
 // sky top, sky bottom, far hills, near scenery, ground, ground shade, night 0..1
 const SKY = [
   [0, '#4db6dc', '#ffe3b8', '#86bccb', '#4f94a8', '#f0d08e', '#d9b06c', 0],
@@ -105,47 +105,95 @@ const sign = (s, x, y, w, c = '#fffdf6', ink = '#0f2c40', size = 26) => { box(c,
 const limb = (c, w, x, y, a, l1, b, l2) => { const kx = x + sin(a) * l1, ky = y + cos(a) * l1, ex = kx + sin(b) * l2, ey = ky + cos(b) * l2; line(c, w, x, y, kx, ky, ex, ey); return [ex, ey]; };
 
 // ---------- hero ----------
-function hero(mode, ph, sailor) {
-  const skin = '#f2bd97', shade = '#dc9d78', hair = '#4a2c1d', trousers = sailor ? '#f7f3e6' : '#33557c', shirt = sailor ? '#fffdf6' : '#23262e';
-  const run = mode === 'walk', s = run ? sin(ph) : 0, air = mode === 'jump', swim = mode === 'swim', fly = mode === 'fly';
+// where the hero changes clothes: [from x, outfit]
+const WARDROBE = [[0, 'sailor'], [3340, 'diver'], [8330, 'dev'], [13400, 'super'], [15400, 'dev'], [17270, 'explorer'], [19300, 'paladin']];
+const SWORD = 19300, BOOTH = 13400; // the sword turns the explorer into a paladin
+const LOOK = { // shirt, back sleeve, trousers, back leg, shoes, hands
+  sailor: ['#fffdf6', '#ddd6c2', '#f7f3e6', '#ddd6c2', '#0f2c40', '#f2bd97'],
+  dev: ['#23262e', '#15171d', '#33557c', '#284567', '#ff5a4e', '#f2bd97'],
+  diver: ['#d9c08c', '#b89c66', '#d9c08c', '#b89c66', '#6b4a2c', '#8a5a35'],
+  super: ['#1f6fb5', '#17558c', '#1f6fb5', '#17558c', '#ff5a4e', '#ff5a4e'],
+  paladin: ['#c3cedb', '#8c9bb0', '#c3cedb', '#8c9bb0', '#a3b1c4', '#e3e9f3'],
+  explorer: ['#7a4a2b', '#5c351d', '#c9ad7c', '#a98e60', '#4a2c1d', '#f2bd97'],
+};
+const outfitAt = x => WARDROBE.reduce((o, [from, n]) => x >= from ? n : o, 'sailor');
+function face() {
+  g.strokeStyle = '#1b1413'; g.lineWidth = 4;
+  for (const x of [5, 25]) { g.fillStyle = '#ffffffaa'; g.beginPath(); g.arc(x, -128, 9.5, 0, 7); g.fill(); g.stroke(); }
+  const blink = T % 4 > 3.87 ? .5 : 3.4; disc('#1b1413', 7, -128, 2.8, blink); disc('#1b1413', 26, -128, 2.8, blink);
+  path('#8c2f2a', 'M-1-115Q9-111 20-115Q18-103 9-103Q1-103-1-115Z'); path('#ffffff', 'M1-114Q9-111 18-114L17-110Q9-107 2-110Z');
+}
+function sword() { disc('#ffe9a033', 0, -56, 20, 56); line('#e3e9f3', 9, 0, -14, 0, -98); line('#ffffff', 3, -2, -16, -2, -96); line('#ffc845', 8, -18, -13, 18, -13); line('#5c351d', 8, 0, -8, 0, 12); disc('#ffc845', 0, 16, 6); }
+function hero(mode, ph, outfit, armed) {
+  const skin = '#f2bd97', skin2 = '#dc9d78', hair = '#4a2c1d', [shirt, sleeve2, legs, legs2, shoe, hand] = LOOK[outfit];
+  const is = o => outfit === o, run = mode === 'walk', s = run ? sin(ph) : 0, air = mode === 'jump', swim = mode === 'swim', fly = mode === 'fly';
   const leg = (k, back) => {
     let a, b;
     if (run) { a = s * k * .7; b = a - .25 - Math.max(0, -cos(ph) * k) * .9; }
     else if (air) { a = k > 0 ? .9 : -.4; b = k > 0 ? -.3 : -1; }
     else if (swim) { a = sin(ph * 1.6) * k * .45; b = a - .2; }
-    else if (fly) { a = -.25 + k * .12; b = a - .5; }
+    else if (fly) { a = k > 0 ? -.05 : -.2; b = k > 0 ? -.1 : -.7; }
     else { a = k * .1; b = a * .3; }
-    const [x, y] = limb(back && !sailor ? '#284567' : back ? '#ddd6c2' : trousers, 17, k * 4, -48, a, 22, b, 20);
-    at(x, y, () => box(sailor ? '#0f2c40' : '#ff5a4e', -8, -5, 24, 12, 6), swim ? 1.1 : -b * .4);
+    const [x, y] = limb(back ? legs2 : legs, is('diver') ? 21 : 17, k * 4, -48, a, 22, b, 20);
+    at(x, y, () => { box(shoe, -8, -5, 24, 12, 6); if (is('diver')) box('#c9853f', -9, 3, 27, 6, 2); if (is('super') || is('explorer')) box(shoe, -9, -14, 17, 14, 4); }, swim || fly ? 1.1 : -b * .4);
   };
   const arm = (k, back) => {
     let a, b;
-    if (run) { a = -s * k * .8; b = a + .7; } else if (air) { a = k > 0 ? 2.3 : -2; b = a; }
-    else if (swim) { a = 2 + sin(ph * .8 + (k > 0 ? 0 : 2.4)) * 1.1; b = a + .3; } else if (fly) { a = 1.6; b = 1.7; }
+    if (armed && k > 0) { a = air ? 1.5 : .5 - s * .2; b = air ? 2.2 : 1.6; if (mode === 'stand') { a = 1.15; b = 1.65; } }
+    else if (run) { a = -s * k * .8; b = a + .7; } else if (air) { a = k > 0 ? 2.3 : -2; b = a; }
+    else if (swim) { a = 2 + sin(ph * .8 + (k > 0 ? 0 : 2.4)) * 1.1; b = a + .3; } else if (fly) { a = k > 0 ? 2 : -.5; b = k > 0 ? 2.6 : .7; }
     else if (mode === 'helm') { a = 1.1; b = 1.7 + k * .15; } else { a = k * .25; b = a + .2; }
-    const [x, y] = limb(back ? (sailor ? '#ddd6c2' : '#15171d') : shirt, 14, 0, -84, a, 19, b, 17);
-    disc(back ? shade : skin, x, y, 8);
+    const [x, y] = limb(back ? sleeve2 : shirt, is('diver') ? 18 : 14, 0, -84, a, fly && k > 0 ? 30 : 19, b, fly && k > 0 ? 34 : 17);
+    if (armed && k > 0) at(x, y, sword, .5);
+    disc(back && hand === skin ? skin2 : hand, x, y, 8);
   };
-  const bob = run ? -abs(cos(ph)) * 5 : 0;
-  g.translate(0, bob);
-  if (fly) for (const k of [1, -1]) at(-12, -80, () => { path(k > 0 ? '#c9e4ee' : '#fffdf6', 'M0 0C-30-60-100-90-150-70C-135-55-140-45-125-38C-120-25-110-20-98-18C-88-4-70 4-55 4C-35 14-10 14 0 8Z'); }, (sin(T * 5) * .28 + .2) * 1 + (k > 0 ? .25 : 0));
+  g.translate(0, run ? -abs(cos(ph)) * 5 : 0);
+  if (is('super')) { // the cape hangs from the shoulders and flaps behind
+    const f = i => sin(T * 7 - i) * (fly ? 9 : 4), l = fly ? 1 : .55; g.fillStyle = '#ff5a4e'; g.beginPath(); g.moveTo(12, -98); g.bezierCurveTo(-40, -100, -50 * l + f(0), -60, -72 * l + f(1), fly ? 24 : -14);
+    g.quadraticCurveTo(-46 * l + f(2), fly ? 14 : -20, -30 * l + f(2), fly ? 34 : -8); g.quadraticCurveTo(-14, fly ? 6 : -20, -4, -60); g.closePath(); g.fill();
+    line('#d9443a', 4, -14, -88, -38 * l + f(1) * .6, -40, -46 * l + f(2), fly ? 8 : -22);
+  }
+  if (is('paladin')) { // blue cloak
+    const f = i => sin(T * 3 - i) * 4 + (run ? 6 : 0); path('#2b5fc0', 'M10-98C-26-100-34-60-34-40L-10-40Z'); g.fillStyle = '#2b5fc0'; g.beginPath(); g.moveTo(8, -98); g.bezierCurveTo(-30, -98, -36, -60, -46 - f(1), -10); g.quadraticCurveTo(-28 - f(2), -2, -6, -10); g.closePath(); g.fill(); line('#1f4796', 4, -16, -84, -30 - f(1), -14);
+  }
   arm(-1, true); leg(-1, true); leg(1, false);
   box(shirt, -20, -97, 40, 54, 15);
-  if (sailor) for (let i = 0; i < 4; i++) box('#1f5f8b', -20, -84 + i * 10, 40, 4);
-  else { box('#383c48', -20, -90, 7, 40, 4); line('#5b6170', 2, 6, -94, 7, -50); }
-  // head
-  box(shade, -8, -108, 16, 16, 6);
-  disc(shade, -25, -126, 7);
-  box(skin, -29, -160, 58, 58, 26);
-  path(hair, 'M-31-128C-40-160-20-180 4-176C26-178 36-160 30-146C18-142 6-146-6-152C-10-142-18-140-19-128Z');
-  g.strokeStyle = '#1b1413'; g.lineWidth = 4;
-  for (const x of [5, 25]) { g.fillStyle = '#ffffffaa'; g.beginPath(); g.arc(x, -128, 9.5, 0, 7); g.fill(); g.stroke(); }
-  line('#1b1413', 3, -5, -129, -22, -131);
-  const blink = T % 4 > 3.87 ? .5 : 3.4; disc('#1b1413', 7, -128, 2.8, blink); disc('#1b1413', 26, -128, 2.8, blink);
-  disc(shade, 31, -121, 5, 4); line('#a5533f', 3, 10, -111, 17, -109, 24, -112);
-  if (sailor) { box('#0f2c40', -31, -162, 60, 12, 5); path('#fffdf6', 'M-36-164C-40-190 38-190 34-164Z'); box('#0f2c40', 14, -156, 26, 6, 3); disc('#ffc845', 10, -170, 6); }
+  if (is('sailor')) for (let i = 0; i < 4; i++) box('#1f5f8b', -20, -84 + i * 10, 40, 4);
+  if (is('dev')) { box('#383c48', -20, -90, 7, 40, 4); line('#5b6170', 2, 6, -94, 7, -50); }
+  if (is('diver')) { box(shirt, -23, -97, 46, 56, 14); box('#6b4a2c', -23, -56, 46, 9, 3); box('#c9853f', 2, -58, 13, 13, 3); box('#8d98a3', -4, -84, 22, 19, 4); }
+  if (is('super')) { box('#ffc845', -20, -56, 40, 8, 3); disc('#ffc845', 6, -76, 13); text('D', 6, -75, 19, '#d9443a'); }
+  if (is('explorer')) { path('#f4ead2', 'M0-97L18-95L17-50L8-50Z'); line('#d8c393', 2, 11, -88, 13, -54); box('#3b2314', -20, -53, 40, 7, 2); box('#ffc845', 7, -54, 9, 9, 2); line('#3b2314', 5, -14, -94, 16, -56);
+    g.strokeStyle = '#3b2314'; g.lineWidth = 4; for (const q of [9, 5]) { g.beginPath(); g.arc(-14, -40, q, 0, 7); g.stroke(); } }
+  if (is('paladin')) { // breastplate, tabard with a golden sun
+    box('#e3e9f3', -20, -97, 40, 30, 14); path('#fffdf6', 'M-9-92L19-92L21-30Q6-22-10-30Z'); box('#ffc845', -20, -56, 41, 7, 3);
+    for (let i = 0; i < 8; i++) { const a = i * PI / 4; line('#ffc845', 3, 9, -71, 9 + cos(a) * 10, -71 + sin(a) * 10); } disc('#ffc845', 9, -71, 5.5);
+  }
+  if (is('diver')) { // copper helmet
+    box('#a8642c', -27, -106, 54, 15, 7); for (let i = 0; i < 4; i++) disc('#f0c27a', -18 + i * 12, -98, 2.6);
+    disc('#c9853f', 0, -136, 39); g.save(); g.beginPath(); g.arc(0, -136, 39, 0, 7); g.clip(); disc('#a8642c', -22, -112, 40, 30); disc('#e5ab63', 4, -168, 22, 9); g.restore();
+    box('#a8642c', -9, -182, 18, 12, 4); disc('#8a4f22', -24, -136, 11); disc('#2d6f86', -24, -136, 7);
+    disc('#8a4f22', 13, -130, 29); disc('#f0c27a', 13, -130, 26); g.save(); g.beginPath(); g.arc(13, -130, 22, 0, 7); g.clip(); disc(skin, 13, -130, 24); at(1, -2, () => { box(hair, -20, -158, 60, 16); face(); }); disc('#bdeaf433', 13, -130, 24); poly('#ffffff59', -6, -118, 12, -156, 20, -156, 2, -116); g.restore();
+    for (let i = 0; i < 6; i++) disc('#8a4f22', 13 + cos(i * PI / 3) * 25.5, -130 + sin(i * PI / 3) * 25.5, 2.4);
+  } else {
+    box(skin2, -8, -108, 16, 16, 6); disc(skin2, -25, -126, 7); box(skin, -29, -160, 58, 58, 26);
+    if (!is('paladin')) path(hair, 'M-31-128C-40-160-20-180 4-176C26-178 36-160 30-146C18-142 6-146-6-152C-10-142-18-140-19-128Z');
+    line('#1b1413', 3, -5, -129, -22, -131); face();
+    if (is('sailor')) { box('#0f2c40', -31, -162, 60, 12, 5); path('#fffdf6', 'M-36-164C-40-190 38-190 34-164Z'); box('#0f2c40', 14, -156, 26, 6, 3); disc('#ffc845', 10, -170, 6); }
+    if (is('explorer')) { path('#6b4327', 'M-30-154C-32-192-16-200 0-191C14-202 32-190 30-154Z'); path('#2e1a0e', 'M-31-164L31-164L31-153L-31-153Z'); path('#7d5131', 'M-52-150C-34-162 34-162 54-148C40-143 28-150 0-150C-26-150-40-142-52-150Z'); }
+    if (is('paladin')) { // open helmet, so that the smile stays visible
+      path('#2b5fc0', 'M-4-184C-20-214-58-206-62-164C-50-176-38-176-28-166Z'); path('#c3cedb', 'M-35-104C-42-196 40-204 35-150L-8-146L-10-104Z'); path('#e3e9f3', 'M-14-180C4-192 30-182 33-156L-6-152Z');
+      path('#ffc845', 'M-12-153L37-157L37-148L-4-144L-6-104L-14-104Z'); path('#fffdf6', 'M-20-146C-34-164-52-168-60-162C-52-158-52-152-56-148C-48-146-46-140-48-134C-38-134-28-134-20-138Z'); disc('#ffc845', -20, -142, 6); }
+  }
   arm(1, false);
+  if (is('paladin')) { disc('#8c9bb0', -9, -86, 12, 11); disc('#e3e9f3', -9, -89, 11, 9); line('#ffc845', 3, -18, -82, 0, -82); }
 }
+// a burst of smoke hides each costume change
+function poof(x, y) { for (const [cx] of WARDROBE) { const d = abs(hx - cx); if (!cx || cx === BOOTH || d > 75) continue; const k = 1 - d / 75; g.globalAlpha = Math.min(1, k * 1.8);
+  for (let i = 0; i < 9; i++) { const a = i * 2.4 + cx; disc(i % 2 ? '#fffdf6' : '#dbe9ee', x + cos(a) * (18 + (1 - k) * 75), y - 85 + sin(a) * (45 + (1 - k) * 60), 22 + k * 28); } g.globalAlpha = 1; } }
+function booth() { const x = BOOTH, y = GROUND, c = '#cf2f2b', d = '#9d1f1f', shake = abs(hx - x) < 55 ? sin(T * 40) * 2 : 0; at(x + shake, y, () => {
+  box(d, -72, -12, 144, 14, 3); box(c, -65, -232, 130, 222, 6); path(c, 'M-70-228C-60-262 60-262 70-228Z'); box(d, 45, -228, 20, 216, 3);
+  box('#fffdf6', -52, -226, 94, 24, 3); text('TELEFON', -5, -213, 19, '#23262e');
+  box('#dff1f2', -52, -192, 94, 170, 3); poly('#ffffff', -52, -60, 20, -192, 42, -192, -52, -22); for (let i = 1; i < 3; i++) box(c, -52 + i * 31.3 - 3, -192, 6, 170); for (let i = 1; i < 5; i++) box(c, -52, -192 + i * 34 - 2, 94, 5); disc('#ffc845', 36, -105, 5); }); }
 function pigeon(x, y, d) { at(x, y, () => {
   const f = sin(T * 12) * .7; at(2, -4, () => path('#7d8ba0', 'M-14 0C-10-40 10-46 26-44C20-26 16-6 12 2Z'), f - .3);
   path('#95a3b8', 'M-44 2L-22-6C-6-16 16-16 24-20C34-30 46-22 44-12C44 6 16 18-8 12C-22 12-34 10-44 2Z');
@@ -234,7 +282,7 @@ const THINGS = [
   [18270, 40, () => crate(18270, '#8b6a52')], [18060, 60, () => lamp(18060)], [18860, 60, () => lamp(18860)],
   [19020, 50, () => { at(19000, 700, () => { box('#fffdf6', -34, -34, 68, 68, 12); for (const [a, b] of [[-17, -17], [17, 17], [0, 0], [17, -17], [-17, 17]]) disc('#0f2c40', a, b, 6); }, -.2); at(19050, 712, () => { box('#ff5a4e', -27, -27, 54, 54, 10); disc('#fff', -11, -11, 5); disc('#fff', 11, 11, 5); }, .25); }],
   [19280, 160, () => { box('#5b3d2b', 19100, 690, 130, 14, 4); box('#5b3d2b', 19115, 700, 12, 42); box('#5b3d2b', 19203, 700, 12, 42); box('#fffdf6', 19138, 600, 54, 44, 2); for (let i = 0; i < 3; i++) box('#8a97a8', 19144, 608 + i * 10, 40 - i * 9, 4); path('#26314f', 'M19118 692L19128 640L19202 640L19212 692Z'); for (let i = 0; i < 12; i++) disc('#dfe6f5', 19134 + i % 6 * 12.5, 662 + floor(i / 6) * 14, 4);
-    line('#cfd8ea', 11, 19300, 735, 19300, 610); line('#ffc845', 10, 19278, 626, 19322, 626); line('#7a4a2b', 9, 19300, 620, 19300, 596); disc('#ffc845', 19300, 592, 8); }],
+    if (hx < SWORD) at(SWORD, 642, sword, PI); path('#6e7fa8', 'M19262 744C19268 712 19334 712 19340 744Z'); }],
   [19500, 130, () => { line('#5b3d2b', 16, 19455, 738, 19545, 724); line('#74503a', 16, 19455, 724, 19545, 738); const f = sin(T * 9) * 8; disc('#ff9d4d26', 19500, 690, 130); path('#ff7a3d', 'M19462 728C19455 680 19490 670 19496 610C19530 650 19550 690 19536 728Z'); g.fillStyle = '#ffd05a'; g.beginPath(); g.moveTo(19480, 728); g.quadraticCurveTo(19478, 690, 19502 + f, 655); g.quadraticCurveTo(19528, 700, 19520, 728); g.fill(); }],
   [19760, 40, () => crate(19760, '#8b6a52')],
   [20900, 1050, () => { const C = ['#d9705a', '#f0b765', '#6f9fa8', '#e9d6b0', '#b7577a', '#7fa37c', '#cf8a4e'];
@@ -246,7 +294,7 @@ const THINGS = [
 function puff(x, y, s, c, sh) { at(x, y, () => { disc(sh, 0, 14, 130, 34); disc(sh, 60, -6, 60, 44); disc(c, -70, 0, 60, 34); disc(c, -20, -26, 62, 54); disc(c, 42, -14, 56, 44); disc(c, 92, 4, 44, 26); disc(c, 10, 6, 120, 24); }, 0, s); }
 
 // ---------- frame ----------
-let pos = START, dir = 1, last = 0, hx = START, ph = 0, chapter = '';
+let pos = START, dir = 1, last = 0, hx = START, chapter = '';
 const layer = (px, py) => { g.setTransform(S * dpr, 0, 0, S * dpr, -cam * px * S * dpr, -camY * py * S * dpr); return cam * px; };
 let dpr = 1;
 function draw() {
@@ -286,13 +334,16 @@ function draw() {
   // hero
   y -= jump(hx);
   const sailing = hx <= 3200 || hx >= 15400 && hx <= 16850, inAir = jump(hx) > 0, moving = abs(target() - pos) > 1.5;
-  const mode = sailing ? (hx > 10000 ? 'helm' : 'stand') : y > 830 && hx < LAND ? 'swim' : hx > 13350 && hx < 15400 ? 'fly' : inAir ? 'jump' : moving ? 'walk' : 'stand';
+  const mode = sailing ? (hx > 10000 ? 'helm' : 'stand') : y > 830 && hx < LAND ? 'swim' : hx > 13480 && hx < 15400 ? 'fly' : inAir ? 'jump' : moving ? 'walk' : 'stand';
   if (sailing) y += sin(T * 1.4) * 4 - 26;
   if (mode === 'swim') y += sin(T * 2) * 10;
   if (hx > LAND - 60 && !sailing && mode !== 'swim' && y > 500) disc('#00000026', hx, GROUND + 4, 34 - jump(hx) * .1, 6);
   // swimming/flying tilts around the belly
-  const tilt = mode === 'swim' ? 1.15 : mode === 'fly' ? .75 : 0;
-  at(hx, y, () => { if (tilt) { g.translate(0, -70); g.rotate(tilt); g.translate(0, 70); } if (mode === 'swim') ph += .06; hero(mode, mode === 'swim' ? T * 5 : hx / 26, hx < LAND - 60); }, 0, dir);
+  const tilt = mode === 'swim' ? 1.15 : mode === 'fly' ? .95 * clamp((hx - 13480) / 200, 0, 1) * clamp((15400 - hx) / 150, 0, 1) : 0;
+  const outfit = outfitAt(hx);
+  if (outfit === 'diver' && y > 860) { const bx = hx + 55 * dir, by = y - 120, sway = sin(T * 1.2) * 25; g.strokeStyle = '#e9d9ae'; g.lineWidth = 6; g.beginPath(); g.moveTo(bx, by); g.bezierCurveTo(bx - 40 * dir, by - 110, hx - 190 * dir + sway, by - 60, hx - 170 * dir, SEA + 10); g.stroke(); }
+  at(hx, y, () => { if (tilt) { g.translate(0, -70); g.rotate(tilt); g.translate(0, 70); } hero(mode, mode === 'swim' ? T * 5 : hx / 26, outfit, hx >= SWORD); }, 0, dir);
+  poof(hx, y); if (cam < BOOTH + 90 && X1 > BOOTH - 90) booth();
   pigeon(hx - 115 * dir + sin(T) * 14, Math.min(y - 235 + cos(T * 1.3) * 12, 640), dir);
   // front water
   if (cam < LAND && camY < 760) { g.globalAlpha = .82; const e = Math.min(X1 + 20, 8190); g.save(); g.beginPath(); g.rect(cam - 20, 0, e - cam + 20, 900); g.clip(); const f = g.createLinearGradient(0, SEA + 30, 0, 895); f.addColorStop(0, '#1d8fb0'); f.addColorStop(1, '#1d8fb000'); if (hx < 3700) waves(cam - 20, e, SEA + 22, 8, f, 1.5); g.restore(); g.globalAlpha = 1; }

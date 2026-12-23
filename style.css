@@ -17,8 +17,8 @@ nav a:hover { background:var(--soft) }
 nav a[aria-current] { background:var(--ink); color:#fff }
 .actions { flex:none; display:flex; gap:8px }
 button,.btn { flex:none; display:inline-flex; align-items:center; justify-content:center; text-decoration:none; white-space:pre; min-height:44px; border:0; border-radius:24px; padding:0 18px; background:var(--coral); color:#2b0703; font:700 15px Figtree,sans-serif; cursor:pointer }
-.btn { background:var(--ink); color:#fff }
-.btn:hover { background:#1f4a68 }
+.btn { background:var(--paper); color:var(--ink) }
+.btn:hover { background:var(--soft) }
 button:hover { background:#ff7a6f }
 
 .card { position:absolute; left:0; top:clamp(66px,11vh,120px); width:min(400px,calc(100vw - 28px)); max-height:calc(100vh - 80px); overflow:auto;
